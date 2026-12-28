@@ -12,7 +12,7 @@ namespace uCommons.Core.Auditing
             [nameof(Entity.Id), nameof(IVersionedEntity.Version), nameof(UpdatedEntity.UpdatedUtc), nameof(UpdatedEntity.UpdatedByKey)];
 
         public static async Task AddAsync(
-            IDatabase database, ExtensionDefinition extension, string module, Guid entityId, object? before, object? after, Guid userKey, DateTime utcNow, bool onlyDifferences = false)
+            IDatabase database, ExtensionDefinition extension, string module, Guid? entityId, object? before, object? after, Guid userKey, DateTime utcNow, bool onlyDifferences = false)
         {
             var oldValues = ToJson(before);
             var newValues = ToJson(after);
@@ -38,7 +38,7 @@ namespace uCommons.Core.Auditing
 
             await database.ExecuteAsync(new Sql(
                 $"INSERT INTO {extension.AuditTableName} (Id, ModuleAlias, EntityId, Action, ChangedUtc, ChangedByKey, OldJson, NewJson) VALUES (@0, @1, @2, @3, @4, @5, @6, @7)",
-                Guid.NewGuid(), module, entityId, action, utcNow, userKey, oldValues?.ToJsonString()!, newValues?.ToJsonString()!));
+                Guid.NewGuid(), module, entityId!, action, utcNow, userKey, oldValues?.ToJsonString()!, newValues?.ToJsonString()!));
         }
 
         private static JsonObject? ToJson(object? value)

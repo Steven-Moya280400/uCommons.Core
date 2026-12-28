@@ -1,5 +1,7 @@
 import { css, html, nothing } from '@umbraco-cms/backoffice/external/lit';
 import type { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { errorText } from './errors.js';
+import { fieldTerm } from './terms.js';
 
 export type Values = Record<string, unknown>;
 
@@ -30,22 +32,18 @@ export interface FieldsOptions {
   onChange: (change: Values) => void;
 }
 
-export function errorText(host: UmbLitElement, terms: string, code: string) {
-  return host.localize.term(`${terms}_error${code}`);
-}
-
 export function renderFields(host: UmbLitElement, { terms, section, fields, values, error, onChange }: FieldsOptions) {
   return fields
     .filter((field) => field.visible?.(values) ?? true)
     .map((field) => {
-      const key = `${field.section ?? section}_${field.name}`;
-      const label = host.localize.term(key);
+      const area = field.section ?? section;
+      const label = fieldTerm(host, terms, area, field.name);
 
       return html`
         <div class="field">
           <uui-label for=${field.name}>${label}</uui-label>
-          ${field.help ? html`<small>${host.localize.term(`${key}Help`)}</small>` : nothing}
-          ${renderInput(host, key, label, field, values[field.name], (value) => onChange({ [field.name]: value }))}
+          ${field.help ? html`<small>${fieldTerm(host, terms, area, `${field.name}Help`)}</small>` : nothing}
+          ${renderInput(host, `${area}_${field.name}`, label, field, values[field.name], (value) => onChange({ [field.name]: value }))}
           ${error?.field === field.name
             ? html`<span class="error" role="alert">${errorText(host, terms, error.code)}</span>`
             : nothing}
