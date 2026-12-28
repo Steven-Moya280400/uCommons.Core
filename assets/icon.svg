@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="t">
+  <title id="t">uCommons.Core</title>
+  <path d="M64 66L112 90L64 114L16 90Z" fill="#f5c1bc" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M64 66L112 90L64 114L16 90Z" fill="#f5c1bc" stroke="#f5c1bc" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M64 40L112 64L64 88L16 64Z" fill="#7a86d8" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M64 40L112 64L64 88L16 64Z" fill="#7a86d8" stroke="#7a86d8" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M64 14L112 38L64 62L16 38Z" fill="#3544b1" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M64 14L112 38L64 62L16 38Z" fill="#3544b1" stroke="#3544b1" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M51 28V37A13 12 0 0 0 77 37V28" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

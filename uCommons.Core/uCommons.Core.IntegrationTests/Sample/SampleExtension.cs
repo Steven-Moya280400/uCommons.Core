@@ -8,6 +8,7 @@ using uCommons.Core.Entities;
 using uCommons.Core.Extensions;
 using uCommons.Core.Migrations;
 using uCommons.Core.Rules;
+using uCommons.Core.Settings;
 
 namespace uCommons.Core.IntegrationTests.Sample
 {
@@ -20,6 +21,8 @@ namespace uCommons.Core.IntegrationTests.Sample
         private int _changes;
 
         public int Changes => _changes;
+
+        public override string Alias => "uCommons.Sample";
 
         public override int LockId => Lock;
 
@@ -43,6 +46,9 @@ namespace uCommons.Core.IntegrationTests.Sample
         [Column("SortOrder")]
         public int SortOrder { get; set; }
 
+        [Column("Enabled")]
+        public bool Enabled { get; set; }
+
         [Column("Title")]
         [Length(100)]
         public string Title { get; set; } = string.Empty;
@@ -64,11 +70,40 @@ namespace uCommons.Core.IntegrationTests.Sample
             => rule.Title.Length is 0 or > 100 ? new RuleError("InvalidTitle", "The title is required.", "title") : null;
     }
 
+    public class SampleSettings
+    {
+        public bool Enabled { get; set; } = true;
+
+        public int Limit { get; set; } = 10;
+
+        public List<string> Tags { get; set; } = [];
+    }
+
+    public sealed class SampleSettingsDefinition(SampleExtension extension) : ISettingsDefinition<SampleSettings>
+    {
+        public const string TABLENAME = "uCommonsSampleSettings";
+
+        public ExtensionDefinition Extension => extension;
+
+        public string ModuleAlias => "General";
+
+        public string TableName => TABLENAME;
+
+        public SampleSettings GetDefaults() => new();
+
+        public void Normalize(SampleSettings values)
+            => values.Tags = values.Tags.Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+
+        public RuleError? Validate(SampleSettings values)
+            => values.Limit < 1 ? new RuleError("InvalidLimit", "The limit must be at least 1.", "limit") : null;
+    }
+
     public class SampleTablesMigration(IMigrationContext context) : ExtensionMigrationBase(context)
     {
         protected override void Migrate()
         {
             CreateTable<SampleRule>(SampleRule.TABLENAME);
+            CreateSettingsTable(SampleSettingsDefinition.TABLENAME);
             CreateAuditTable(SampleExtension.AuditTable);
             AddLock(SampleExtension.Lock, "uCommonsSample");
             GrantSectionToAdministrators(SampleExtension.Section);
@@ -91,8 +126,9 @@ namespace uCommons.Core.IntegrationTests.Sample
     {
         public void Compose(IUmbracoBuilder builder)
         {
-            builder.Services.AddSingleton<SampleExtension>();
-            builder.Services.AddSingleton<IRuleDefinition<SampleRule>, SampleRuleDefinition>();
+            builder.AddExtension<SampleExtension>()
+                .AddRules<SampleRule, SampleRuleDefinition>()
+                .AddSettings<SampleSettings, SampleSettingsDefinition>();
         }
     }
 }
