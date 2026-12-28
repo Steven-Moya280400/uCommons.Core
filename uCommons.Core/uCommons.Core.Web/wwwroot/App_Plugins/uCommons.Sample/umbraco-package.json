@@ -1,0 +1,13 @@
+{
+  "id": "uCommons.Sample",
+  "name": "uCommons.Sample",
+  "allowPackageTelemetry": false,
+  "extensions": [
+    {
+      "type": "bundle",
+      "alias": "uCommons.Sample.Bundle",
+      "name": "uCommons Sample Bundle",
+      "js": "/App_Plugins/uCommons.Sample/sample.js"
+    }
+  ]
+}

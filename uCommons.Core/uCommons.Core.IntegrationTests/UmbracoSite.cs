@@ -1,0 +1,242 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Routing;
+using Umbraco.Extensions;
+using Xunit;
+
+namespace uCommons.Core.IntegrationTests
+{
+    [CollectionDefinition(Name)]
+    public class UmbracoCollection : ICollectionFixture<UmbracoSite>
+    {
+        public const string Name = "Umbraco";
+    }
+
+    public sealed class UmbracoSite : IAsyncLifetime
+    {
+        public const string Management = "/umbraco/management/api/v1/";
+        public const string Api = "/umbraco/ucommons-sample/api/v1/";
+
+        private const string AdminEmail = "admin@example.test";
+
+        private readonly string _password = "Aa1!" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "ucommons-it-" + Guid.NewGuid().ToString("N"));
+        private WebApplication? _app;
+
+        public string Address { get; private set; } = string.Empty;
+
+        public Uri Uri => new(Address);
+
+        public IServiceProvider Services => _app!.Services;
+
+        public BackOfficeUser Admin { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "wwwroot", "media"));
+
+            var assembly = typeof(UmbracoSite).Assembly.GetName().Name!;
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                ContentRootPath = _root,
+                ApplicationName = assembly,
+                EnvironmentName = "Production",
+            });
+
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:umbracoDbDSN"] = $"Data Source={Path.Combine(_root, "site.sqlite.db")};Cache=Shared;Foreign Keys=True;Pooling=True",
+                ["ConnectionStrings:umbracoDbDSN_ProviderName"] = "Microsoft.Data.Sqlite",
+                ["Umbraco:CMS:Unattended:InstallUnattended"] = "true",
+                ["Umbraco:CMS:Unattended:UnattendedUserName"] = "Admin",
+                ["Umbraco:CMS:Unattended:UnattendedUserEmail"] = AdminEmail,
+                ["Umbraco:CMS:Unattended:UnattendedUserPassword"] = _password,
+                ["Umbraco:CMS:Global:UseHttps"] = "true",
+                ["Umbraco:CMS:ModelsBuilder:ModelsMode"] = "Nothing",
+                ["Umbraco:CMS:Security:AllowConcurrentLogins"] = "true",
+                ["Umbraco:CMS:TypeFinder:AdditionalEntryAssemblies:0"] = assembly,
+                ["Serilog:MinimumLevel:Default"] = "Error",
+            });
+
+            builder.WebHost.ConfigureKestrel(x => x.Listen(IPAddress.Loopback, 0, y => y.UseHttps(CreateCertificate())));
+            builder.CreateUmbracoBuilder().AddBackOffice().AddWebsite().AddDeliveryApi().AddComposers().Build();
+
+            _app = builder.Build();
+            await _app.BootUmbracoAsync();
+
+            _app.UseUmbraco()
+                .WithMiddleware(u =>
+                {
+                    u.UseBackOffice();
+                    u.UseWebsite();
+                })
+                .WithEndpoints(u =>
+                {
+                    u.UseBackOfficeEndpoints();
+                    u.UseWebsiteEndpoints();
+                });
+
+            await _app.StartAsync();
+
+            Address = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().TrimEnd('/');
+            await WaitUntilReadyAsync();
+            Admin = await SignInAsync(AdminEmail);
+        }
+
+        private async Task WaitUntilReadyAsync()
+        {
+            var readiness = Services.GetRequiredService<IContentRoutingReadiness>();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+
+            while (!readiness.IsReady)
+                await Task.Delay(100, timeout.Token);
+        }
+
+        public async Task DisposeAsync()
+        {
+            if (_app is not null)
+                await _app.DisposeAsync();
+
+            try
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                Directory.Delete(_root, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        public HttpClient Anonymous()
+            => new(Handler(null)) { BaseAddress = Uri };
+
+        private static HttpClientHandler Handler(CookieContainer? cookies) => new()
+        {
+            AllowAutoRedirect = false,
+            UseCookies = cookies is not null,
+            CookieContainer = cookies ?? new CookieContainer(),
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
+        };
+
+        private static X509Certificate2 CreateCertificate()
+        {
+            using var key = RSA.Create(2048);
+            var request = new CertificateRequest("CN=127.0.0.1", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+
+            return new X509Certificate2(certificate.Export(X509ContentType.Pfx));
+        }
+
+        public async Task<Guid> CreateGroupAsync(params string[] sections)
+        {
+            var name = "g" + Guid.NewGuid().ToString("N");
+            return Created(await Admin.SendAsync("POST", Management + "user-group", GroupBody(name, sections)));
+        }
+
+        public async Task<BackOfficeUser> CreateUserAsync(params Guid[] groups)
+        {
+            var email = $"u{Guid.NewGuid():N}@example.test";
+            var id = Created(await Admin.SendAsync("POST", Management + "user", new
+            {
+                email,
+                userName = email,
+                name = "Test user",
+                kind = "Default",
+                userGroupIds = groups.Select(x => new { id = x }),
+            }));
+
+            var changed = await Admin.SendAsync("POST", $"{Management}user/{id}/change-password", new { newPassword = _password });
+            Assert.True(changed.IsSuccessStatusCode, await changed.Content.ReadAsStringAsync());
+
+            var enabled = await Admin.SendAsync("POST", Management + "user/enable", new { userIds = new[] { new { id } } });
+            Assert.True(enabled.IsSuccessStatusCode || enabled.StatusCode == HttpStatusCode.BadRequest);
+
+            var user = await SignInAsync(email);
+            user.Id = id;
+            return user;
+        }
+
+        public async Task<BackOfficeUser> CreateUserInSectionsAsync(params string[] sections)
+            => await CreateUserAsync(await CreateGroupAsync(sections));
+
+        private static object GroupBody(string name, string[] sections) => new
+        {
+            name,
+            alias = name,
+            icon = "icon-users",
+            sections,
+            languages = Array.Empty<string>(),
+            hasAccessToAllLanguages = true,
+            hasAccessToInvariantForVariant = true,
+            documentRootAccess = true,
+            mediaRootAccess = true,
+            elementRootAccess = true,
+            fallbackPermissions = Array.Empty<string>(),
+            permissions = Array.Empty<object>(),
+        };
+
+        private static Guid Created(HttpResponseMessage response)
+        {
+            Assert.True(response.StatusCode == HttpStatusCode.Created, response.Content.ReadAsStringAsync().Result);
+            return Guid.Parse(response.Headers.GetValues("Umb-Generated-Resource").Single());
+        }
+
+        public async Task<BackOfficeUser> SignInAsync(string email)
+        {
+            var cookies = new CookieContainer();
+            var client = new HttpClient(Handler(cookies)) { BaseAddress = Uri };
+
+            var login = await client.PostAsJsonAsync(Management + "security/back-office/login", new { username = email, password = _password });
+            Assert.True(login.IsSuccessStatusCode, $"Login: {(int)login.StatusCode} {await login.Content.ReadAsStringAsync()} {ReadLog()}");
+
+            return new BackOfficeUser(client, cookies, email, login.Headers.GetValues("Set-Cookie").ToArray());
+        }
+
+        public string ReadLog()
+        {
+            var folder = Path.Combine(_root, "umbraco", "Logs");
+
+            if (!Directory.Exists(folder))
+                return string.Empty;
+
+            return string.Join('\n', Directory.GetFiles(folder).Select(x =>
+            {
+                using var reader = new StreamReader(new FileStream(x, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+                return reader.ReadToEnd();
+            }));
+        }
+    }
+
+    public sealed class BackOfficeUser(HttpClient client, CookieContainer cookies, string email, string[] sessionCookies)
+    {
+        public Guid Id { get; set; }
+
+        public string Email => email;
+
+        public string[] SessionCookies => sessionCookies;
+
+        public CookieContainer Cookies => cookies;
+
+        public Task<HttpResponseMessage> SendAsync(string method, string path, object? body = null, Action<HttpRequestMessage>? change = null)
+        {
+            var request = new HttpRequestMessage(new HttpMethod(method), path);
+
+            if (body is not null)
+                request.Content = body as HttpContent ?? JsonContent.Create(body);
+
+            change?.Invoke(request);
+            return client.SendAsync(request);
+        }
+    }
+}
