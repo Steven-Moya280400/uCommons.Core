@@ -21,15 +21,11 @@ export function createApi(route: string): Send {
 async function send<T>(host: UmbLitElement, method: string, url: string, body?: unknown): Promise<T> {
   const auth = await host.getContext(UMB_AUTH_CONTEXT);
   const config = auth!.getOpenApiConfiguration();
-  const token = await config.token();
 
   const response = await fetch(`${config.base}${url}`, {
     method,
-    credentials: 'include',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
+    credentials: config.credentials,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
 
