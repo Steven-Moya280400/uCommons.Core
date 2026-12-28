@@ -66,12 +66,12 @@ namespace uCommons.Core.IntegrationTests.Sample
 
     public class SampleTablesMigration(IMigrationContext context) : ExtensionMigrationBase(context)
     {
-        protected override void Migrate()
+        protected override async Task MigrateAsync()
         {
             CreateTable<SampleRule>(SampleRule.TABLENAME);
             CreateAuditTable(SampleExtension.AuditTable);
-            AddLock(SampleExtension.Lock, "uCommonsSample");
-            GrantSectionToAdministrators(SampleExtension.Section);
+            await AddLockAsync(SampleExtension.Lock, "uCommonsSample");
+            await GrantSectionToAdministratorsAsync(SampleExtension.Section);
         }
     }
 

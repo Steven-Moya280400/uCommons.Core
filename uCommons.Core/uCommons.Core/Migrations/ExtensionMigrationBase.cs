@@ -1,3 +1,4 @@
+using NPoco;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
@@ -5,7 +6,7 @@ using uCommons.Core.Auditing;
 
 namespace uCommons.Core.Migrations
 {
-    public abstract class ExtensionMigrationBase : MigrationBase
+    public abstract class ExtensionMigrationBase : AsyncMigrationBase
     {
         protected ExtensionMigrationBase(IMigrationContext context) : base(context) { }
 
@@ -34,19 +35,19 @@ namespace uCommons.Core.Migrations
                 .Do();
         }
 
-        protected void AddLock(int id, string name)
+        protected async Task AddLockAsync(int id, string name)
         {
             const string table = Constants.DatabaseSchema.Tables.Lock;
 
-            if (Database.ExecuteScalar<int>($"SELECT COUNT(*) FROM {table} WHERE id = @0", id) == 0)
-                Database.Execute($"INSERT INTO {table} (id, value, name) VALUES (@0, 1, @1)", id, name);
+            if (await Database.ExecuteScalarAsync<int>(new Sql($"SELECT COUNT(*) FROM {table} WHERE id = @0", id)) == 0)
+                await Database.ExecuteAsync(new Sql($"INSERT INTO {table} (id, value, name) VALUES (@0, 1, @1)", id, name));
         }
 
-        protected void GrantSectionToAdministrators(string sectionAlias)
-            => Database.Execute(
+        protected Task GrantSectionToAdministratorsAsync(string sectionAlias)
+            => Database.ExecuteAsync(new Sql(
                 $"INSERT INTO {Constants.DatabaseSchema.Tables.UserGroup2App} (userGroupId, app) "
                 + $"SELECT g.id, @0 FROM {Constants.DatabaseSchema.Tables.UserGroup} g WHERE g.userGroupAlias = @1 "
                 + $"AND NOT EXISTS (SELECT 1 FROM {Constants.DatabaseSchema.Tables.UserGroup2App} a WHERE a.userGroupId = g.id AND a.app = @0)",
-                sectionAlias, Constants.Security.AdminGroupAlias);
+                sectionAlias, Constants.Security.AdminGroupAlias));
     }
 }

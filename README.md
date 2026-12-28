@@ -54,12 +54,12 @@ public class ShopTablesMigration : ExtensionMigrationBase
 {
     public ShopTablesMigration(IMigrationContext context) : base(context) { }
 
-    protected override void Migrate()
+    protected override async Task MigrateAsync()
     {
         CreateTable<DiscountRule>(DiscountRule.TABLENAME);
         CreateAuditTable("uShopAudit");
-        AddLock(-829700, "uShop");
-        GrantSectionToAdministrators("uShop.Section");
+        await AddLockAsync(-829700, "uShop");
+        await GrantSectionToAdministratorsAsync("uShop.Section");
     }
 }
 ```
