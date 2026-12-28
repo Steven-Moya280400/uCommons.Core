@@ -1,0 +1,11 @@
+{
+  "id": "uCommons.Core",
+  "name": "uCommons.Core",
+  "allowPackageTelemetry": true,
+  "extensions": [],
+  "importmap": {
+    "imports": {
+      "@ucommons/core": "/App_Plugins/uCommons.Core/ucommons-core.js"
+    }
+  }
+}
