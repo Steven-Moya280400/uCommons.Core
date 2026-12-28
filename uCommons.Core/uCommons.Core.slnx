@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="uCommons.Core.Web/uCommons.Core.Web.csproj" />
+  <Project Path="uCommons.Core.IntegrationTests/uCommons.Core.IntegrationTests.csproj" />
+  <Project Path="uCommons.Core.Tests/uCommons.Core.Tests.csproj" />
+  <Project Path="uCommons.Core/uCommons.Core.csproj" />
+</Solution>
