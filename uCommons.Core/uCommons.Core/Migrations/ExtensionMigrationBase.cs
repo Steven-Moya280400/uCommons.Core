@@ -2,6 +2,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uCommons.Core.Auditing;
+using uCommons.Core.Settings;
 
 namespace uCommons.Core.Migrations
 {
@@ -31,6 +32,20 @@ namespace uCommons.Core.Migrations
                 .WithColumn(nameof(AuditModel.ChangedByKey)).AsGuid().NotNullable()
                 .WithColumn(nameof(AuditModel.OldJson)).AsCustom(text).Nullable()
                 .WithColumn(nameof(AuditModel.NewJson)).AsCustom(text).Nullable()
+                .Do();
+        }
+
+        protected void CreateSettingsTable(string tableName)
+        {
+            if (TableExists(tableName))
+                return;
+
+            Create.Table(tableName)
+                .WithColumn(nameof(SettingsModel.ModuleAlias)).AsString(100).NotNullable().PrimaryKey($"PK_{tableName}")
+                .WithColumn(nameof(SettingsModel.Json)).AsCustom(SqlSyntax.GetSpecialDbType(SpecialDbType.NVARCHARMAX)).NotNullable()
+                .WithColumn(nameof(SettingsModel.Version)).AsInt32().NotNullable()
+                .WithColumn(nameof(SettingsModel.UpdatedUtc)).AsDateTime().NotNullable()
+                .WithColumn(nameof(SettingsModel.UpdatedByKey)).AsGuid().NotNullable()
                 .Do();
         }
 
