@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Routing;
 using Umbraco.Extensions;
 using Xunit;
 
@@ -89,7 +90,17 @@ namespace uCommons.Core.IntegrationTests
             await _app.StartAsync();
 
             Address = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().TrimEnd('/');
+            await WaitUntilReadyAsync();
             Admin = await SignInAsync(AdminEmail);
+        }
+
+        private async Task WaitUntilReadyAsync()
+        {
+            var readiness = Services.GetRequiredService<IContentRoutingReadiness>();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+
+            while (!readiness.IsReady)
+                await Task.Delay(100, timeout.Token);
         }
 
         public async Task DisposeAsync()
