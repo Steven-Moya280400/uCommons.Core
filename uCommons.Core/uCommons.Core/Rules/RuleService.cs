@@ -1,6 +1,7 @@
 using NPoco;
 using Umbraco.Cms.Infrastructure.Scoping;
 using uCommons.Core.Auditing;
+using uCommons.Core.Caching;
 using uCommons.Core.Entities;
 
 namespace uCommons.Core.Rules
@@ -10,15 +11,18 @@ namespace uCommons.Core.Rules
     {
         private readonly IRuleDefinition<TModel> _definition;
         private readonly IScopeProvider _scopeProvider;
+        private readonly IExtensionRefresher _refresher;
         private readonly TimeProvider _timeProvider;
 
         public RuleService(
             IRuleDefinition<TModel> definition,
             IScopeProvider scopeProvider,
+            IExtensionRefresher refresher,
             TimeProvider timeProvider)
         {
             _definition = definition;
             _scopeProvider = scopeProvider;
+            _refresher = refresher;
             _timeProvider = timeProvider;
         }
 
@@ -52,7 +56,7 @@ namespace uCommons.Core.Rules
                 scope.Complete();
             }
 
-            _definition.Extension.OnChanged();
+            _refresher.RefreshAllServers(_definition.Extension);
             return rule;
         }
 
@@ -80,7 +84,7 @@ namespace uCommons.Core.Rules
                 scope.Complete();
             }
 
-            _definition.Extension.OnChanged();
+            _refresher.RefreshAllServers(_definition.Extension);
             return rule;
         }
 
@@ -97,7 +101,7 @@ namespace uCommons.Core.Rules
                 scope.Complete();
             }
 
-            _definition.Extension.OnChanged();
+            _refresher.RefreshAllServers(_definition.Extension);
             return null;
         }
 

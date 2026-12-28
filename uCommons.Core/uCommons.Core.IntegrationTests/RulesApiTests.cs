@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using NPoco;
+using Umbraco.Cms.Infrastructure.Scoping;
 using uCommons.Core.IntegrationTests.Sample;
 using Xunit;
 
@@ -10,6 +12,7 @@ namespace uCommons.Core.IntegrationTests
     public class RulesApiTests(UmbracoSite site)
     {
         private const string Rules = UmbracoSite.Api + "rules";
+        private const string Settings = UmbracoSite.Api + "settings";
         private const string Audit = UmbracoSite.Api + "audit";
 
         private SampleExtension Extension => site.Services.GetRequiredService<SampleExtension>();
@@ -128,7 +131,7 @@ namespace uCommons.Core.IntegrationTests
             Assert.Equal("title", (string)change["field"]!);
             Assert.Equal("before", (string)change["oldValue"]!);
             Assert.Equal("after", (string)change["newValue"]!);
-            Assert.Equal(["sortOrder", "title"], entries[2]["changes"]!.AsArray().Select(x => (string)x!["field"]!).Order());
+            Assert.Equal(["enabled", "sortOrder", "title"], entries[2]["changes"]!.AsArray().Select(x => (string)x!["field"]!).Order());
         }
 
         [Fact]
@@ -155,7 +158,7 @@ namespace uCommons.Core.IntegrationTests
             var member = await site.CreateUserInSectionsAsync(SampleExtension.Section);
             using var anonymous = site.Anonymous();
 
-            foreach (var url in new[] { Rules, Audit })
+            foreach (var url in new[] { Rules, Audit, Settings })
             {
                 Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(url)).StatusCode);
                 Assert.Equal(HttpStatusCode.Forbidden, (await editor.SendAsync("GET", url)).StatusCode);
@@ -163,6 +166,39 @@ namespace uCommons.Core.IntegrationTests
             }
 
             Assert.Equal(HttpStatusCode.Forbidden, (await editor.SendAsync("POST", Rules, new { title = "x" })).StatusCode);
+        }
+
+        [Fact]
+        public async Task Settings_are_saved_with_history_and_only_what_differs_from_the_defaults()
+        {
+            var settings = await JsonAsync(await site.Admin.SendAsync("GET", Settings));
+            Assert.Equal(0, (int)settings["version"]!);
+            Assert.Equal(10, (int)settings["values"]!["limit"]!);
+            var before = (await HistoryAsync()).Total;
+            var changes = Extension.Changes;
+
+            settings["values"]!["limit"] = 0;
+            await AssertProblemAsync(await site.Admin.SendAsync("PUT", Settings, settings), HttpStatusCode.BadRequest, "InvalidLimit", "limit");
+
+            settings["values"]!["limit"] = 25;
+            settings["values"]!["tags"] = new JsonArray(" a ", "");
+            var saved = await JsonAsync(await site.Admin.SendAsync("PUT", Settings, settings));
+            Assert.Equal(1, (int)saved["version"]!);
+            Assert.Equal("""{"enabled":true,"limit":25,"tags":["a"]}""", saved["values"]!.ToJsonString());
+            Assert.Equal(saved.ToJsonString(), (await JsonAsync(await site.Admin.SendAsync("GET", Settings))).ToJsonString());
+
+            await AssertProblemAsync(await site.Admin.SendAsync("PUT", Settings, settings), HttpStatusCode.Conflict, "Conflict");
+
+            using (var scope = site.Services.GetRequiredService<IScopeProvider>().CreateScope(autoComplete: true))
+                Assert.Equal("""{"Limit":25,"Tags":["a"]}""", await scope.Database.ExecuteScalarAsync<string>(new Sql($"SELECT Json FROM {SampleSettingsDefinition.TABLENAME}")));
+
+            var (total, items) = await HistoryAsync();
+            Assert.Equal(before + 1, total);
+            var entry = items.Select(x => x!).First(x => (string)x["module"]! == "General");
+            Assert.Equal("Update", (string)entry["action"]!);
+            Assert.Null(entry["entityId"]);
+            Assert.Equal(["limit", "tags"], entry["changes"]!.AsArray().Select(x => (string)x!["field"]!).Order());
+            Assert.Equal(changes + 1, Extension.Changes);
         }
 
         [Fact]
