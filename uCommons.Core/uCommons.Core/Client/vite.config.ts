@@ -27,9 +27,9 @@ export default defineConfig({
   plugins: [fingerprintManifest()],
   build: {
     lib: {
-      entry: 'src/index.ts',
+      entry: { 'ucommons-core': 'src/index.ts', 'ucommons-core-manifests': 'src/manifests.ts' },
       formats: ['es'],
-      fileName: 'ucommons-core',
+      fileName: (_, name) => `${name}.js`,
     },
     outDir,
     emptyOutDir: true,
