@@ -2,7 +2,14 @@
   "id": "uCommons.Core",
   "name": "uCommons.Core",
   "allowPackageTelemetry": true,
-  "extensions": [],
+  "extensions": [
+    {
+      "type": "bundle",
+      "alias": "uCommons.Core.Bundle",
+      "name": "uCommons Core Bundle",
+      "js": "/App_Plugins/uCommons.Core/ucommons-core-manifests.js"
+    }
+  ],
   "importmap": {
     "imports": {
       "@ucommons/core": "/App_Plugins/uCommons.Core/ucommons-core.js"
