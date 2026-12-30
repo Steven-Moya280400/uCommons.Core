@@ -5,6 +5,7 @@ using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using uCommons.Core.Auditing;
 using uCommons.Core.Authorization;
+using uCommons.Core.BackgroundTasks;
 using uCommons.Core.Caching;
 using uCommons.Core.Rules;
 using uCommons.Core.Settings;
@@ -20,6 +21,9 @@ namespace uCommons.Core.Composers
             builder.Services.AddSingleton<IAuditService, AuditService>();
             builder.Services.AddSingleton(typeof(IRuleService<>), typeof(RuleService<>));
             builder.Services.AddSingleton(typeof(ISettingsService<>), typeof(SettingsService<>));
+            builder.Services.AddSingleton<IBackgroundTaskService, BackgroundTaskService>();
+            builder.Services.AddSingleton<BackgroundTaskRunner>();
+            builder.Services.AddHostedService(x => x.GetRequiredService<BackgroundTaskRunner>());
 
             builder.Services.AddTransient<IAuthorizationHandler, ExtensionSectionHandler>();
             builder.Services.Configure<AuthorizationOptions>(options =>
