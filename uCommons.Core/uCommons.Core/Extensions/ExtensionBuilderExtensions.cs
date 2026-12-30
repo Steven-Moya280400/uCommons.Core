@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
+using uCommons.Core.BackgroundTasks;
 using uCommons.Core.Entities;
 using uCommons.Core.Rules;
 using uCommons.Core.Settings;
@@ -29,6 +30,13 @@ namespace uCommons.Core.Extensions
             where TDefinition : class, ISettingsDefinition<TSettings>
         {
             builder.Services.AddSingleton<ISettingsDefinition<TSettings>, TDefinition>();
+            return builder;
+        }
+
+        public static IUmbracoBuilder AddBackgroundTask<TTask>(this IUmbracoBuilder builder)
+            where TTask : class, IBackgroundTask
+        {
+            builder.Services.AddSingleton<IBackgroundTask, TTask>();
             return builder;
         }
     }
