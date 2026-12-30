@@ -14,6 +14,7 @@ namespace uCommons.Core.IntegrationTests
         private const string Rules = UmbracoSite.Api + "rules";
         private const string Settings = UmbracoSite.Api + "settings";
         private const string Audit = UmbracoSite.Api + "audit";
+        private const string Tasks = UmbracoSite.Api + "tasks";
 
         private SampleExtension Extension => site.Services.GetRequiredService<SampleExtension>();
 
@@ -158,7 +159,7 @@ namespace uCommons.Core.IntegrationTests
             var member = await site.CreateUserInSectionsAsync(SampleExtension.Section);
             using var anonymous = site.Anonymous();
 
-            foreach (var url in new[] { Rules, Audit, Settings })
+            foreach (var url in new[] { Rules, Audit, Settings, Tasks })
             {
                 Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(url)).StatusCode);
                 Assert.Equal(HttpStatusCode.Forbidden, (await editor.SendAsync("GET", url)).StatusCode);
