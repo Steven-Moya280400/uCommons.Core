@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Packaging;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
+using uCommons.Core.BackgroundTasks;
 using uCommons.Core.Entities;
 using uCommons.Core.Extensions;
 using uCommons.Core.Migrations;
@@ -18,6 +19,8 @@ namespace uCommons.Core.IntegrationTests.Sample
         public const int Lock = -829601;
         public const string AuditTable = "uCommonsSampleAudit";
 
+        public const string TasksTable = "uCommonsSampleTask";
+
         private int _changes;
 
         public int Changes => _changes;
@@ -27,6 +30,8 @@ namespace uCommons.Core.IntegrationTests.Sample
         public override int LockId => Lock;
 
         public override string AuditTableName => AuditTable;
+
+        public override string TasksTableName => TasksTable;
 
         public override IReadOnlyCollection<string> AuditNameFields => ["Title"];
 
@@ -98,6 +103,41 @@ namespace uCommons.Core.IntegrationTests.Sample
             => values.Limit < 1 ? new RuleError("InvalidLimit", "The limit must be at least 1.", "limit") : null;
     }
 
+    public class SampleTaskInput
+    {
+        public int Items { get; set; } = 3;
+
+        public int Delay { get; set; }
+
+        public bool Fail { get; set; }
+    }
+
+    public sealed class SampleTask(SampleExtension extension) : IBackgroundTask
+    {
+        public ExtensionDefinition Extension => extension;
+
+        public string Alias => "count";
+
+        public RuleError? Validate(BackgroundTaskInput input)
+            => input.Get<SampleTaskInput>().Items < 1 ? new RuleError("InvalidItems", "There must be at least 1 item.", "items") : null;
+
+        public async Task RunAsync(BackgroundTaskContext context, CancellationToken cancellationToken)
+        {
+            var input = context.Input.Get<SampleTaskInput>();
+
+            for (var i = 0; i < input.Items; i++)
+            {
+                context.Report(i, input.Items);
+                await Task.Delay(input.Delay, cancellationToken);
+            }
+
+            if (input.Fail)
+                throw new InvalidOperationException("The sample task was asked to fail.");
+
+            context.Report(input.Items, input.Items);
+        }
+    }
+
     public class SampleTablesMigration(IMigrationContext context) : ExtensionMigrationBase(context)
     {
         protected override async Task MigrateAsync()
@@ -105,6 +145,7 @@ namespace uCommons.Core.IntegrationTests.Sample
             CreateTable<SampleRule>(SampleRule.TABLENAME);
             CreateSettingsTable(SampleSettingsDefinition.TABLENAME);
             CreateAuditTable(SampleExtension.AuditTable);
+            CreateTasksTable(SampleExtension.TasksTable);
             await AddLockAsync(SampleExtension.Lock, "uCommonsSample");
             await GrantSectionToAdministratorsAsync(SampleExtension.Section);
         }
@@ -128,7 +169,8 @@ namespace uCommons.Core.IntegrationTests.Sample
         {
             builder.AddExtension<SampleExtension>()
                 .AddRules<SampleRule, SampleRuleDefinition>()
-                .AddSettings<SampleSettings, SampleSettingsDefinition>();
+                .AddSettings<SampleSettings, SampleSettingsDefinition>()
+                .AddBackgroundTask<SampleTask>();
         }
     }
 }
