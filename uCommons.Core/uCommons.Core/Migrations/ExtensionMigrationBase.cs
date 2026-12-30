@@ -2,6 +2,7 @@ using Umbraco.Cms.Core;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uCommons.Core.Auditing;
+using uCommons.Core.BackgroundTasks;
 using uCommons.Core.Settings;
 
 namespace uCommons.Core.Migrations
@@ -46,6 +47,27 @@ namespace uCommons.Core.Migrations
                 .WithColumn(nameof(SettingsModel.Version)).AsInt32().NotNullable()
                 .WithColumn(nameof(SettingsModel.UpdatedUtc)).AsDateTime().NotNullable()
                 .WithColumn(nameof(SettingsModel.UpdatedByKey)).AsGuid().NotNullable()
+                .Do();
+        }
+
+        protected void CreateTasksTable(string tableName)
+        {
+            if (TableExists(tableName))
+                return;
+
+            Create.Table(tableName)
+                .WithColumn(nameof(BackgroundTaskModel.Id)).AsGuid().NotNullable().PrimaryKey($"PK_{tableName}")
+                .WithColumn(nameof(BackgroundTaskModel.TaskAlias)).AsString(100).NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.Status)).AsString(20).NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.Processed)).AsInt32().NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.Total)).AsInt32().Nullable()
+                .WithColumn(nameof(BackgroundTaskModel.InputJson)).AsCustom(SqlSyntax.GetSpecialDbType(SpecialDbType.NVARCHARMAX)).Nullable()
+                .WithColumn(nameof(BackgroundTaskModel.CancelRequested)).AsBoolean().NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.StartedUtc)).AsDateTime().NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.HeartbeatUtc)).AsDateTime().NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.FinishedUtc)).AsDateTime().Nullable()
+                .WithColumn(nameof(BackgroundTaskModel.StartedByKey)).AsGuid().NotNullable()
+                .WithColumn(nameof(BackgroundTaskModel.ServerName)).AsString(255).NotNullable()
                 .Do();
         }
 
