@@ -9,6 +9,7 @@ uCommons.Core is the common base for Umbraco extensions. It has what most extens
 - General settings, stored only where they differ from your defaults.
 - A management API that only the users of your section can call.
 - The section, lists, forms, settings and history pages of the backoffice, in English and Spanish.
+- Background tasks with progress that can be cancelled and that notice when a restart cut them short.
 - A notice to every server when something changes, to refresh your cache.
 
 It adds nothing to the backoffice by itself.
@@ -109,6 +110,49 @@ Settings are a class of your own. Implement `ISettingsDefinition<ShopSettings>` 
 
 `ISettingsService<ShopSettings>` reads and saves them. A property that nobody changed keeps following the defaults.
 
+## Add background tasks
+
+Use them for work that takes longer than a request, such as going through every media item.
+
+```csharp
+public sealed class ImportTask(ShopExtension extension, ShopImporter importer) : IBackgroundTask
+{
+    public ExtensionDefinition Extension => extension;
+
+    public string Alias => "import";
+
+    public RuleError? Validate(BackgroundTaskInput input)
+        => input.Get<ImportInput>().Files.Count == 0 ? new RuleError("NoFiles", "Choose a file.", "files") : null;
+
+    public async Task RunAsync(BackgroundTaskContext context, CancellationToken cancellationToken)
+    {
+        var files = context.Input.Get<ImportInput>().Files;
+
+        for (var i = 0; i < files.Count; i++)
+        {
+            context.Report(i, files.Count);
+            await importer.ImportAsync(files[i], cancellationToken);
+        }
+
+        context.Report(files.Count, files.Count);
+    }
+}
+```
+
+1. Override `TasksTableName` in your extension, for example with `uShopTask`.
+2. Call `CreateTasksTable("uShopTask")` in a step of your migration plan.
+3. Register the task with `.AddBackgroundTask<ImportTask>()`. It is a singleton.
+
+`IBackgroundTaskService` starts and cancels the tasks and says how they are going. The state is in the database, so every server gives the same answer.
+
+- A task runs once at a time, whichever server it started on. Starting it again meanwhile gives the error `AlreadyRunning`.
+- Progress is saved every 2 seconds. A cancellation asked for on another server arrives with the same delay.
+- Pass `cancellationToken` to everything you call: it is what stops the task when somebody cancels it or the site shuts down.
+- A run ends as `Completed`, `Failed`, `Cancelled` or `Interrupted`. The reason of a failure is in the Umbraco log.
+- `Interrupted` means that the site stopped before the task ended. If it stopped without warning, it takes up to a minute to show. The task does not start again by itself, so write it in a way that can be repeated.
+- Do not start a task inside an open scope of your own, and keep the scopes of the task short.
+- The last 20 runs of each task are kept.
+
 ## Publish the API
 
 ```csharp
@@ -126,6 +170,15 @@ public class DiscountsController(IRuleService<DiscountRule> service, IBackOffice
 `ExtensionSection` says which section gives access. A controller without it answers 403 to everybody.
 
 Inherit `SettingsControllerBase` and `AuditControllerBase` in the same way to publish the settings and the history, and `ExtensionControllerBase` for anything else.
+
+`BackgroundTasksControllerBase` publishes the background tasks:
+
+| Request | Result |
+| --- | --- |
+| `GET /` | Every task with its last run |
+| `POST /{alias}/start` | Starts a task. The body is its input, and it can be empty |
+| `GET /runs/{id}` | One run, with its status and progress |
+| `POST /runs/{id}/cancel` | Asks a run to stop |
 
 ## Build the backoffice
 
