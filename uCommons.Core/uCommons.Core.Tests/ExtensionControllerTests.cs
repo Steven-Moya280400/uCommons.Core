@@ -15,6 +15,8 @@ namespace uCommons.Core.Tests
         [Theory]
         [InlineData("NotFound", 404)]
         [InlineData("Conflict", 409)]
+        [InlineData("AlreadyRunning", 409)]
+        [InlineData("NotRunning", 409)]
         [InlineData("Anything", 400)]
         public void Errors_become_problem_details(string code, int status)
         {

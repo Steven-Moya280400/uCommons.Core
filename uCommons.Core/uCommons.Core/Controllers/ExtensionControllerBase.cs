@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Authorization;
 using uCommons.Core.Authorization;
+using uCommons.Core.BackgroundTasks;
 using uCommons.Core.Rules;
 
 namespace uCommons.Core.Controllers
@@ -25,7 +26,7 @@ namespace uCommons.Core.Controllers
             var statusCode = error.Code switch
             {
                 nameof(RuleError.NotFound) => StatusCodes.Status404NotFound,
-                nameof(RuleError.Conflict) => StatusCodes.Status409Conflict,
+                nameof(RuleError.Conflict) or nameof(BackgroundTaskErrors.AlreadyRunning) or nameof(BackgroundTaskErrors.NotRunning) => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status400BadRequest,
             };
 
