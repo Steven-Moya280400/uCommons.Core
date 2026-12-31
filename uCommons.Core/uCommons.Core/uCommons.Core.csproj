@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 	<PropertyGroup>
 		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
@@ -14,7 +14,7 @@
 		<Product>uCommons.Core</Product>
 		<Title>uCommons.Core</Title>
 		<Description>Common base for Umbraco extensions: versioned rules, history of changes, management API and backoffice forms.</Description>
-		<PackageTags>umbraco backoffice extension library rules audit</PackageTags>
+		<PackageTags>umbraco umbraco-marketplace backoffice extension library rules audit</PackageTags>
 		<PackageProjectUrl>https://github.com/Steven-Moya280400/uCommons.Core</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Steven-Moya280400/uCommons.Core.git</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
@@ -40,6 +40,7 @@
 
 	<PropertyGroup>
 		<ClientOutput>wwwroot/App_Plugins/uCommons.Core/</ClientOutput>
+		<GeneratePackageOnBuild Condition="'$(_IsPacking)' != 'true'">True</GeneratePackageOnBuild>
 	</PropertyGroup>
 
 	<ItemGroup>
