@@ -1,0 +1,27 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Title": "uCommons.Core",
+  "Description": "Common base for Umbraco extensions: rules, settings, history of changes, background tasks, management API and backoffice pages. It adds nothing to the backoffice by itself.",
+  "Category": "Developer Tools",
+  "PackageType": "Package",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "AuthorDetails": {
+    "Name": "Steven Moya",
+    "Url": "https://github.com/Steven-Moya280400",
+    "ImageUrl": "https://github.com/Steven-Moya280400.png"
+  },
+  "DocumentationUrl": "https://github.com/Steven-Moya280400/uCommons.Core#readme",
+  "IssueTrackerUrl": "https://github.com/Steven-Moya280400/uCommons.Core/issues",
+  "Tags": [
+    "library",
+    "extensions",
+    "backoffice",
+    "rules",
+    "settings",
+    "history",
+    "audit",
+    "background tasks"
+  ]
+}
