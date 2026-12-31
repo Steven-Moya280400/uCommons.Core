@@ -40,7 +40,7 @@
 
 	<PropertyGroup>
 		<ClientOutput>wwwroot/App_Plugins/uCommons.Core/</ClientOutput>
-		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+		<GeneratePackageOnBuild Condition="'$(_IsPacking)' != 'true'">True</GeneratePackageOnBuild>
 	</PropertyGroup>
 
 	<ItemGroup>
