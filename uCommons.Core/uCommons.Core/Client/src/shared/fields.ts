@@ -160,6 +160,13 @@ export const fieldStyles = css`
     gap: var(--uui-size-space-4);
   }
 
+  p,
+  small,
+  .error {
+    unicode-bidi: plaintext;
+    text-align: left;
+  }
+
   .error {
     color: var(--uui-color-danger-standalone, var(--uui-color-danger));
   }
