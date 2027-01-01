@@ -197,6 +197,8 @@ export class UCommonsRulesViewElement extends UmbLitElement {
     }
 
     p {
+      unicode-bidi: plaintext;
+      text-align: left;
       margin-top: 0;
     }
 
