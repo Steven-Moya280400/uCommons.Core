@@ -8,7 +8,7 @@ uCommons.Core is the common base for Umbraco extensions. It has what most extens
 - A history of who changed what.
 - General settings, stored only where they differ from your defaults.
 - A management API that only the users of your section can call.
-- The section, lists, forms, settings and history pages of the backoffice, in English and Spanish.
+- The section, lists, forms, settings and history pages, in every language of the Umbraco backoffice.
 - Background tasks with progress that can be cancelled and that notice when a restart cut them short.
 - A notice to every server when something changes, to refresh your cache.
 
