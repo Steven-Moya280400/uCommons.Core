@@ -52,7 +52,7 @@ export function createSection({ alias, name, label, pathname, weight, pages }: S
       kind: 'menu',
       alias: `${alias}.SidebarMenu`,
       name: `${name} Sidebar Menu`,
-      meta: { label: name, menu },
+      meta: { label, menu },
       conditions: inSection,
     },
     ...pages.flatMap((page, index) => {
