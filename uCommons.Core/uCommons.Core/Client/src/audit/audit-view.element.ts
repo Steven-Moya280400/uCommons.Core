@@ -155,6 +155,11 @@ export class UCommonsAuditViewElement extends UmbLitElement {
       display: block;
     }
 
+    p {
+      unicode-bidi: plaintext;
+      text-align: left;
+    }
+
     p:first-child {
       margin-top: 0;
     }
